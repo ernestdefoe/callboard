@@ -61,17 +61,29 @@ export default class PostPage extends Page {
       this.interests = [];
       return;
     }
-    app.store.find<CallboardInterest[]>('callboard-interests', { filter: { post: post.id()! }, page: { limit: 50, total: 0 } }).then((list) => {
-      this.interests = list;
-      m.redraw();
-    });
+    app.store.find<CallboardInterest[]>('callboard-interests', { filter: { post: post.id()! }, page: { limit: 50, total: 0 } }).then(
+      (list) => {
+        this.interests = list;
+        m.redraw();
+      },
+      () => {
+        // app.request already showed the alert: an empty list instead of a spinner.
+        this.interests = [];
+        m.redraw();
+      }
+    );
   }
 
   refresh() {
-    app.store.find<CallboardPost>('callboard-posts', this.post!.id()!).then(() => {
-      this.loadInterests();
-      m.redraw();
-    });
+    app.store.find<CallboardPost>('callboard-posts', this.post!.id()!).then(
+      () => {
+        this.loadInterests();
+        m.redraw();
+      },
+      () => {
+        /* app.request already showed the alert */
+      }
+    );
   }
 
   view() {
@@ -172,59 +184,53 @@ export default class PostPage extends Page {
     );
   }
 
+  /** The viewer's side: their request and what they can do with it, or the button to send one. */
   interestBox(post: CallboardPost) {
-    const mine = post.viewerInterest();
-    const count = <p className="CallboardBox-count">{t('note.interested', { count: post.interestCount() })}</p>;
-
     if (post.canEdit()) return null;
-    if (mine) {
-      return (
-        <div className="CallboardBox">
-          <p className={`CallboardMine CallboardMine--${mine.status}`}>{t(`post.mine.${mine.status}`)}</p>
-          {mine.status === 'accepted' && post.user() && bridges().messages && app.session.user?.attribute('canSendAnyMessage') ? (
-            <Button className="Button Button--block" icon="fas fa-envelope" onclick={() => messageUser(post.user()!, this)}>
-              {t('post.message_author')}
-            </Button>
-          ) : null}
-          {mine.status === 'pending' ? (
-            <Button className="Button Button--block" loading={this.busy === 'withdraw'} onclick={() => this.withdraw(mine.id)}>
-              {t('post.withdraw')}
-            </Button>
-          ) : null}
-          {count}
-        </div>
-      );
-    }
-    if (!app.session.user) {
-      return (
-        <div className="CallboardBox">
-          <Button
-            className="Button Button--primary Button--block"
-            icon="fas fa-hand"
-            onclick={() => app.modal.show(() => import('flarum/forum/components/LogInModal'))}
-          >
-            {t('post.interested')}
-          </Button>
-          {count}
-        </div>
-      );
-    }
+    const mine = post.viewerInterest();
+
     return (
       <div className="CallboardBox">
-        {post.canRequest() ? (
-          <Button
-            className="Button Button--primary Button--block"
-            icon="fas fa-hand"
-            onclick={() => app.modal.show(InterestModal, { post, onsent: () => this.refresh() })}
-          >
-            {t('post.interested')}
-          </Button>
-        ) : (
-          <p className="CallboardBox-empty">{post.active() ? t('post.cannot_request') : t('post.not_open')}</p>
-        )}
-        {count}
+        {mine ? this.myRequest(post, mine) : this.requestButton(post)}
+        <p className="CallboardBox-count">{t('note.interested', { count: post.interestCount() })}</p>
       </div>
     );
+  }
+
+  myRequest(post: CallboardPost, mine: { id: number; status: string }) {
+    const author = post.user();
+    const canMessage = mine.status === 'accepted' && author && bridges().messages && app.session.user?.attribute('canSendAnyMessage');
+
+    return [
+      <p className={`CallboardMine CallboardMine--${mine.status}`}>{t(`post.mine.${mine.status}`)}</p>,
+      canMessage ? (
+        <Button className="Button Button--block" icon="fas fa-envelope" onclick={() => messageUser(author!, this)}>
+          {t('post.message_author')}
+        </Button>
+      ) : null,
+      mine.status === 'pending' ? (
+        <Button className="Button Button--block" loading={this.busy === 'withdraw'} onclick={() => this.withdraw(mine.id)}>
+          {t('post.withdraw')}
+        </Button>
+      ) : null,
+    ];
+  }
+
+  requestButton(post: CallboardPost) {
+    // A guest is asked to log in first.
+    if (!app.session.user || post.canRequest()) {
+      const open = () =>
+        app.session.user
+          ? app.modal.show(InterestModal, { post, onsent: () => this.refresh() })
+          : app.modal.show(() => import('flarum/forum/components/LogInModal'));
+      return (
+        <Button className="Button Button--primary Button--block" icon="fas fa-hand" onclick={open}>
+          {t('post.interested')}
+        </Button>
+      );
+    }
+
+    return <p className="CallboardBox-empty">{post.active() ? t('post.cannot_request') : t('post.not_open')}</p>;
   }
 
   authorBox(post: CallboardPost) {
@@ -349,7 +355,7 @@ export default class PostPage extends Page {
     // A stored record (pushed, so it exists): delete() sends nothing for a record never saved.
     const interest =
       app.store.getById<CallboardInterest>('callboard-interests', String(id)) ||
-      app.store.pushObject<CallboardInterest>({ type: 'callboard-interests', id: String(id), attributes: {} } as any)!;
+      app.store.pushObject<CallboardInterest>({ type: 'callboard-interests', id: String(id), attributes: {} })!;
     this.busy = 'withdraw';
     interest
       .delete()
@@ -382,7 +388,8 @@ export default class PostPage extends Page {
       (discussion) => {
         const controls = DiscussionControls.userControls(discussion, this);
         const item = controls.has('corkboard') ? (controls.get('corkboard') as Mithril.Vnode<{ onclick?: () => void }>) : null;
-        item?.attrs?.onclick?.();
+        if (item?.attrs?.onclick) item.attrs.onclick();
+        else app.alerts.show({ type: 'error' }, t('bridges.unavailable'));
       },
       () => {
         /* app.request already showed the alert */
@@ -397,7 +404,7 @@ export default class PostPage extends Page {
   async invite(buildId: number, accepted: CallboardInterest[]) {
     const build =
       app.store.getById<Model>('garage-builds', String(buildId)) ||
-      app.store.createRecord<Model>('garage-builds', { id: String(buildId), attributes: {} } as any);
+      app.store.pushObject<Model>({ type: 'garage-builds', id: String(buildId), attributes: {} })!;
     this.busy = 'invite';
     for (const interest of accepted) {
       const role = interest.skill();

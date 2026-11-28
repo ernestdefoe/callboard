@@ -5,8 +5,6 @@ import type { CallboardPost } from '../common/models';
 
 export const t = (key: string, params: Record<string, unknown> = {}) => app.translator.trans(`ernestdefoe-callboard.forum.${key}`, params);
 
-export const TYPES = ['looking', 'offering', 'specialist', 'project'];
-
 export const TYPE_ICONS: Record<string, string> = {
   looking: 'fas fa-people-group',
   offering: 'fas fa-hand-holding-heart',
@@ -14,11 +12,14 @@ export const TYPE_ICONS: Record<string, string> = {
   project: 'fas fa-lightbulb',
 };
 
-export const COLORS = ['yellow', 'green', 'blue', 'pink', 'lavender'];
+/** The note colours the server allows (Post::COLORS). */
+export function colors(): string[] {
+  return app.forum.attribute<string[]>('callboardColors') || [];
+}
 
-/** The types members may post on this forum, in order. */
+/** The types members may post on this forum, in order (the admin switches types off). */
 export function enabledTypes(): string[] {
-  return app.forum.attribute<string[]>('callboardTypes') || TYPES;
+  return app.forum.attribute<string[]>('callboardTypes') || [];
 }
 
 /** A post's page: from a model or from a notification's plain data. */

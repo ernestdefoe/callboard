@@ -22,10 +22,11 @@ interface Attrs extends ComponentAttrs {
  * A private message to a member: flarum/messages' own "Send message" control (the one on
  * profiles), so its rules apply (who may write to whom) and its composer opens as it does there.
  */
-export function messageUser(user: User, context: Component<any>) {
+export function messageUser(user: User, context: Component<ComponentAttrs>) {
   const controls = UserControls.controls(user, context);
   const item = controls.has('sendMessage') ? (controls.get('sendMessage') as Mithril.Vnode<{ onclick?: () => void }>) : null;
-  item?.attrs?.onclick?.();
+  if (item?.attrs?.onclick) item.attrs.onclick();
+  else app.alerts.show({ type: 'error' }, t('bridges.unavailable'));
 }
 
 /**

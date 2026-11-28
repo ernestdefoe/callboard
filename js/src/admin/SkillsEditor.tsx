@@ -1,5 +1,6 @@
 import app from 'flarum/admin/app';
-import Component from 'flarum/common/Component';
+import Component, { type ComponentAttrs } from 'flarum/common/Component';
+import type Mithril from 'mithril';
 import Button from 'flarum/common/components/Button';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import extractText from 'flarum/common/utils/extractText';
@@ -16,16 +17,23 @@ export default class SkillsEditor extends Component {
   editing: string | null = null;
   name = '';
 
-  oninit(vnode: any) {
+  oninit(vnode: Mithril.Vnode<ComponentAttrs, this>) {
     super.oninit(vnode);
     this.load();
   }
 
   load() {
-    app.store.find<CallboardSkill[]>('callboard-skills', { sort: '-useCount', page: { limit: 100, total: 0 } }).then((skills) => {
-      this.skills = skills;
-      m.redraw();
-    });
+    app.store.find<CallboardSkill[]>('callboard-skills', { sort: '-useCount', page: { limit: 100, total: 0 } }).then(
+      (skills) => {
+        this.skills = skills;
+        m.redraw();
+      },
+      () => {
+        // app.request already showed the alert: an empty list instead of a spinner.
+        this.skills = [];
+        m.redraw();
+      }
+    );
   }
 
   view() {

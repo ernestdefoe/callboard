@@ -40,12 +40,19 @@ export default class UserCallboardPage extends UserPage {
       query({ author: name, state: 'active' }),
       query({ author: name, state: 'ended' }),
       bridges().garage ? query({ team: name }) : Promise.resolve([] as CallboardPost[]),
-    ]).then(([active, ended, joined]) => {
-      this.active = active;
-      this.ended = ended;
-      this.joined = joined;
-      m.redraw();
-    });
+    ]).then(
+      ([active, ended, joined]) => {
+        this.active = active;
+        this.ended = ended;
+        this.joined = joined;
+        m.redraw();
+      },
+      () => {
+        // app.request already showed the alert: show the empty page rather than a spinner.
+        this.active = [];
+        m.redraw();
+      }
+    );
   }
 
   content() {

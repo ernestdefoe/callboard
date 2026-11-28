@@ -1,6 +1,7 @@
 import app from 'flarum/admin/app';
 import Extend from 'flarum/common/extenders';
 import extractText from 'flarum/common/utils/extractText';
+import type Model from 'flarum/common/Model';
 import SkillsEditor from './SkillsEditor';
 import commonExtend from '../common/extend';
 
@@ -10,10 +11,11 @@ const setting = (key: string) => `ernestdefoe-callboard.${key}`;
 /** Tags for the linked discussions, keyed "t<id>" so the select keeps their order (numeric keys get re-sorted). */
 function tagOptions(): Record<string, string> {
   const options: Record<string, string> = { none: extractText(t('settings.tag_none')) };
-  (app.store.all('tags') as any[])
-    .filter((tag) => tag.position() !== null && !tag.isChild())
-    .sort((a, b) => a.position() - b.position())
-    .forEach((tag) => (options[`t${tag.id()}`] = tag.name()));
+  app.store
+    .all<Model>('tags')
+    .filter((tag) => tag.attribute<number | null>('position') !== null && !tag.attribute<boolean>('isChild'))
+    .sort((a, b) => (a.attribute<number>('position') || 0) - (b.attribute<number>('position') || 0))
+    .forEach((tag) => (options[`t${tag.id()}`] = tag.attribute<string>('name')));
   return options;
 }
 
@@ -52,6 +54,8 @@ export default [
       }),
       150
     )
+    .setting(() => ({ setting: setting('posts_per_day'), type: 'number', min: 1, max: 1000, label: t('settings.posts_per_day') }), 149)
+    .setting(() => ({ setting: setting('requests_per_day'), type: 'number', min: 1, max: 1000, label: t('settings.requests_per_day') }), 148)
     .setting(
       () => ({
         setting: setting('public_interest'),

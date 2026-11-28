@@ -1,3 +1,4 @@
+import type Mithril from 'mithril';
 import Component, { type ComponentAttrs } from 'flarum/common/Component';
 import Select from 'flarum/common/components/Select';
 import Button from 'flarum/common/components/Button';
@@ -47,7 +48,7 @@ export class FilterControls extends Component<Attrs & { stacked?: boolean }> {
   view() {
     const f = this.attrs.filters;
     const set = this.attrs.set;
-    const label = (key: string, control: any) =>
+    const label = (key: string, control: Mithril.Children) =>
       this.attrs.stacked ? (
         <div className="Form-group">
           <label>{t(`filters.${key}`)}</label>

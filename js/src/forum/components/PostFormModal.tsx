@@ -5,9 +5,10 @@ import Select from 'flarum/common/components/Select';
 import extractText from 'flarum/common/utils/extractText';
 import Stream from 'flarum/common/utils/Stream';
 import type RequestError from 'flarum/common/utils/RequestError';
+import type Mithril from 'mithril';
 import SkillInput from './SkillInput';
 import type { CallboardPost } from '../../common/models';
-import { t, postUrl, enabledTypes, COLORS } from '../util';
+import { t, postUrl, enabledTypes, colors } from '../util';
 
 interface Attrs extends IFormModalAttrs {
   post?: CallboardPost;
@@ -31,7 +32,7 @@ export default class PostFormModal extends FormModal<Attrs> {
   skills!: string[];
   discussion!: Stream<boolean>;
 
-  oninit(vnode: any) {
+  oninit(vnode: Mithril.Vnode<Attrs, this>) {
     super.oninit(vnode);
     const post = this.attrs.post;
     this.title_ = Stream(post?.title() || '');
@@ -68,14 +69,9 @@ export default class PostFormModal extends FormModal<Attrs> {
     return options;
   }
 
-  content() {
-    const types = Object.fromEntries(enabledTypes().map((type) => [type, extractText(t(`type.${type}`))]));
-    const pays = {
-      '': extractText(t('form.pay_none')),
-      paid: extractText(t('compensation.paid')),
-      volunteer: extractText(t('compensation.volunteer')),
-    };
-    const field = (id: string, label: string, control: any, extra?: any) => (
+  /** A labelled field; `extra` sits at the label's right (a counter). */
+  field(id: string, label: string, control: Mithril.Children, extra?: Mithril.Children) {
+    return (
       <div className="Form-group">
         <label for={id}>
           {t(`form.${label}`)} {extra}
@@ -83,28 +79,15 @@ export default class PostFormModal extends FormModal<Attrs> {
         {control}
       </div>
     );
+  }
 
+  content() {
     return (
       <div className="Modal-body">
         <div className="Form">
-          {field('cb-title', 'title', <input id="cb-title" className="FormControl" maxlength="120" bidi={this.title_} />)}
-          {field(
-            'cb-summary',
-            'summary',
-            <textarea id="cb-summary" className="FormControl" rows={2} maxlength="280" bidi={this.summary} />,
-            <span className="CallboardFormModal-count">{this.summary().length} / 280</span>
-          )}
-          <div className="CallboardFormModal-row">
-            {field('cb-type', 'type', <Select id="cb-type" value={this.type()} options={types} onchange={this.type} />)}
-            {field('cb-pay', 'pay', <Select id="cb-pay" value={this.pay()} options={pays} onchange={this.pay} />)}
-          </div>
-          {field(
-            'cb-skills',
-            'skills',
-            <SkillInput id="cb-skills" value={this.skills} max={8} onchange={(skills: string[]) => (this.skills = skills)} />,
-            <span className="CallboardFormModal-count">{this.skills.length} / 8</span>
-          )}
-          {field(
+          {this.textFields()}
+          {this.choiceFields()}
+          {this.field(
             'cb-details',
             'details',
             <textarea
@@ -117,22 +100,8 @@ export default class PostFormModal extends FormModal<Attrs> {
             />
           )}
           <div className="CallboardFormModal-row">
-            {field('cb-ends', 'ends', <Select id="cb-ends" value={this.ends()} options={this.endOptions()} onchange={this.ends} />)}
-            <div className="Form-group">
-              <label>{t('form.color')}</label>
-              <div className="CallboardSwatches" role="radiogroup" aria-label={extractText(t('form.color'))}>
-                {COLORS.map((c) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={this.color() === c ? 'true' : 'false'}
-                    aria-label={extractText(t(`colors.${c}`))}
-                    className={`CallboardSwatch CallboardNote--${c}` + (this.color() === c ? ' active' : '')}
-                    onclick={() => this.color(c)}
-                  />
-                ))}
-              </div>
-            </div>
+            {this.field('cb-ends', 'ends', <Select id="cb-ends" value={this.ends()} options={this.endOptions()} onchange={this.ends} />)}
+            {this.swatches()}
           </div>
           {this.discussionChoice()}
           <div className="Form-group">
@@ -140,6 +109,62 @@ export default class PostFormModal extends FormModal<Attrs> {
               {this.attrs.post ? t('form.save') : t('form.submit')}
             </Button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  /** Title and summary (read from the form when it is sent). */
+  textFields() {
+    return [
+      this.field('cb-title', 'title', <input id="cb-title" className="FormControl" maxlength="120" bidi={this.title_} />),
+      this.field(
+        'cb-summary',
+        'summary',
+        <textarea id="cb-summary" className="FormControl" rows={2} maxlength="280" bidi={this.summary} />,
+        <span className="CallboardFormModal-count">{this.summary().length} / 280</span>
+      ),
+    ];
+  }
+
+  /** Type, paid or volunteer, and skills. */
+  choiceFields() {
+    const types = Object.fromEntries(enabledTypes().map((type) => [type, extractText(t(`type.${type}`))]));
+    const pays = {
+      '': extractText(t('form.pay_none')),
+      paid: extractText(t('compensation.paid')),
+      volunteer: extractText(t('compensation.volunteer')),
+    };
+
+    return [
+      <div className="CallboardFormModal-row">
+        {this.field('cb-type', 'type', <Select id="cb-type" value={this.type()} options={types} onchange={this.type} />)}
+        {this.field('cb-pay', 'pay', <Select id="cb-pay" value={this.pay()} options={pays} onchange={this.pay} />)}
+      </div>,
+      this.field(
+        'cb-skills',
+        'skills',
+        <SkillInput id="cb-skills" value={this.skills} max={8} onchange={(skills: string[]) => (this.skills = skills)} />,
+        <span className="CallboardFormModal-count">{this.skills.length} / 8</span>
+      ),
+    ];
+  }
+
+  swatches() {
+    return (
+      <div className="Form-group">
+        <label>{t('form.color')}</label>
+        <div className="CallboardSwatches" role="radiogroup" aria-label={extractText(t('form.color'))}>
+          {colors().map((c) => (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={this.color() === c ? 'true' : 'false'}
+              aria-label={extractText(t(`colors.${c}`))}
+              className={`CallboardSwatch CallboardNote--${c}` + (this.color() === c ? ' active' : '')}
+              onclick={() => this.color(c)}
+            />
+          ))}
         </div>
       </div>
     );

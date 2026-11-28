@@ -4,6 +4,7 @@ import Button from 'flarum/common/components/Button';
 import Select from 'flarum/common/components/Select';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import type Model from 'flarum/common/Model';
+import type Mithril from 'mithril';
 import type RequestError from 'flarum/common/utils/RequestError';
 import type { CallboardPost } from '../../common/models';
 import { t } from '../util';
@@ -22,13 +23,20 @@ export default class GarageModal extends FormModal<Attrs> {
   categories: Model[] | null = null;
   category = '';
 
-  oninit(vnode: any) {
+  oninit(vnode: Mithril.Vnode<Attrs, this>) {
     super.oninit(vnode);
-    app.store.find<Model[]>('garage-categories').then((list) => {
-      this.categories = [...list].sort((a, b) => (a.attribute<number>('position') || 0) - (b.attribute<number>('position') || 0));
-      this.category = this.categories[0]?.id() || '';
-      m.redraw();
-    });
+    app.store.find<Model[]>('garage-categories').then(
+      (list) => {
+        this.categories = [...list].sort((a, b) => (a.attribute<number>('position') || 0) - (b.attribute<number>('position') || 0));
+        this.category = this.categories[0]?.id() || '';
+        m.redraw();
+      },
+      () => {
+        // app.request already showed the alert: an empty list instead of a spinner.
+        this.categories = [];
+        m.redraw();
+      }
+    );
   }
 
   className() {

@@ -1,6 +1,7 @@
 import app from 'flarum/forum/app';
 import Notification from 'flarum/forum/components/Notification';
 import type User from 'flarum/common/models/User';
+import { CallboardPost } from '../common/models';
 import { t, postUrl } from './util';
 
 interface PostData {
@@ -56,11 +57,11 @@ export class ExpiringNotification extends Notification {
   }
   href() {
     const post = this.attrs.notification.subject();
-    return post ? postUrl(post as any) : app.route('callboard');
+    return post instanceof CallboardPost ? postUrl(post) : app.route('callboard');
   }
   content() {
-    const post = this.attrs.notification.subject() as any;
-    return t('notifications.expiring', { title: post ? post.title() : '' });
+    const post = this.attrs.notification.subject();
+    return t('notifications.expiring', { title: post instanceof CallboardPost ? post.title() : '' });
   }
   excerpt() {
     return null;

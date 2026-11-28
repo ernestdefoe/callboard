@@ -69,7 +69,14 @@ export default class BoardPage extends Page {
       this.more = !!posts.payload?.links?.next;
       this.loading = false;
       m.redraw();
-    });
+    }, this.failed.bind(this));
+  }
+
+  /** A list request failed: app.request already showed the alert; stop the spinners. */
+  failed() {
+    this.loading = false;
+    this.loadingMore = false;
+    m.redraw();
   }
 
   loadMore() {
@@ -79,7 +86,7 @@ export default class BoardPage extends Page {
       this.more = !!posts.payload?.links?.next;
       this.loadingMore = false;
       m.redraw();
-    });
+    }, this.failed.bind(this));
   }
 
   /** Change a filter: the address follows, the notes reload. */
