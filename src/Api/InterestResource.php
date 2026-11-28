@@ -69,6 +69,8 @@ class InterestResource extends AbstractDatabaseResource
                 ->defaultInclude(['user'])
                 // Each request's post: its author decides who reads the note.
                 ->eagerLoad(['post'])
+                // The members' groups (staff see them) in one query, not one per member.
+                ->eagerLoadWhenIncluded(['user' => ['user.groups']])
                 ->defaultSort('createdAt'),
             Endpoint\Create::make()
                 ->authenticated()

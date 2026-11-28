@@ -107,6 +107,32 @@ class InterestTest extends CallboardTestCase
     }
 
     #[Test]
+    public function the_requests_list_costs_the_same_queries_for_one_or_twenty()
+    {
+        $now = Carbon::now();
+        $this->database()->table('callboard_interests')->insert(['post_id' => 1, 'user_id' => 3, 'status' => 'pending', 'created_at' => $now]);
+        foreach ([2, 1] as $viewer) {
+            $this->listed($viewer);
+        }
+        $one = ['2' => $this->queries(fn () => $this->listed(2)), '1' => $this->queries(fn () => $this->listed(1))];
+
+        $users = [];
+        $rows = [];
+        foreach (range(10, 29) as $id) {
+            $users[] = ['id' => $id, 'username' => "extra$id", 'email' => "extra$id@machine.local", 'is_email_confirmed' => 1, 'joined_at' => $now, 'password' => 'x'];
+            $rows[] = ['post_id' => 1, 'user_id' => $id, 'status' => $id % 2 ? 'accepted' : 'pending', 'skill' => 'Python', 'created_at' => $now];
+        }
+        $this->database()->table('users')->insert($users);
+        $this->database()->table('group_user')->insert(array_map(fn ($u) => ['user_id' => $u['id'], 'group_id' => 4], $users));
+        $this->database()->table('callboard_interests')->insert($rows);
+
+        foreach (['2' => 2, '1' => 1] as $key => $viewer) {
+            $many = $this->queries(fn () => $this->listed($viewer));
+            $this->assertSame($one[$key], $many, "viewer $viewer: 1 request {$one[$key]} queries, 21 requests $many");
+        }
+    }
+
+    #[Test]
     public function a_pending_request_is_withdrawn_and_its_alert_goes()
     {
         [, $a] = $this->request_(3, '1');
