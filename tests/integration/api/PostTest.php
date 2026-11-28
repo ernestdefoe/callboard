@@ -3,6 +3,7 @@
 namespace ErnestDefoe\Callboard\Tests\integration\api;
 
 use Carbon\Carbon;
+use Illuminate\Database\ConnectionInterface;
 use ErnestDefoe\Callboard\Tests\integration\CallboardTestCase;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -85,6 +86,28 @@ class PostTest extends CallboardTestCase
         $this->assertSame(200, $this->patchPost(2, $id, ['status' => 'closed'])[0]);
         $this->assertSame(201, $this->createPost(2)[0]);
         $this->assertSame(422, $this->patchPost(2, $id, ['status' => 'open'])[0]);
+    }
+
+    #[Test]
+    public function the_active_post_limit_is_counted_under_a_lock_on_the_authors_row()
+    {
+        $this->setting('ernestdefoe-callboard.max_active', 1);
+        $db = $this->app()->getContainer()->make(ConnectionInterface::class);
+        $sql = [];
+        $db->listen(function ($query) use (&$sql) {
+            $sql[] = strtolower($query->sql);
+        });
+
+        $this->assertSame(201, $this->createPost(2)[0]);
+        $this->assertSame(422, $this->createPost(2)[0]);
+
+        // SQLite has no row locks (a write locks the whole database); MySQL and PostgreSQL lock the row.
+        if ($db->getDriverName() !== 'sqlite') {
+            $locks = array_filter($sql, fn ($q) => str_contains($q, 'users') && str_contains($q, 'for update'));
+            // The first create counts under the lock; the second is turned away by the quick check first.
+            $this->assertCount(1, $locks, 'a create locks the author before counting');
+        }
+        $this->assertSame(1, $this->database()->table('callboard_posts')->count());
     }
 
     #[Test]

@@ -22,7 +22,10 @@ use Flarum\Discussion\Discussion;
 use Flarum\Foundation\ValidationException;
 use Flarum\Locale\TranslatorInterface;
 use Flarum\Notification\Notification;
+use Flarum\User\User;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Tobyz\JsonApiServer\Context as OriginalContext;
@@ -58,6 +61,7 @@ class PostResource extends AbstractDatabaseResource
         private readonly Dispatcher $dispatcher,
         private readonly Builds $builds,
         private readonly Batch $batch,
+        private readonly ConnectionInterface $db,
     ) {
         $this->skills = new WeakMap();
         $this->startDiscussion = new WeakMap();
@@ -122,6 +126,7 @@ class PostResource extends AbstractDatabaseResource
         /** @var Post $model */
         $actor = $context->getActor();
 
+        // A quick check before the rate limit is spent; saveModel() checks again under a lock.
         if (! $actor->hasPermission(Settings::MODERATE)) {
             $this->assertRoom($actor->id, 'title');
         }
@@ -149,12 +154,34 @@ class PostResource extends AbstractDatabaseResource
         if ($model->isDirty(['title', 'summary', 'details', 'status', 'expires_at'])) {
             $model->last_activity_at = Carbon::now();
         }
-        // Reopened, or renewed after its end: the author's active-posts limit applies again.
-        if ($model->exists && $model->isDirty(['status', 'expires_at']) && $model->isActive() && ! $this->wasActive($model)) {
-            $this->assertRoom($model->user_id, 'status', $model->id);
+        return $model;
+    }
+
+    /**
+     * A new post, or one reopened or renewed after its end, counts against the author's
+     * active-posts limit. The count and the save happen in one transaction holding a lock on
+     * the author's user row, so two saves sent at once wait for each other instead of both
+     * passing the count. (SQLite locks the whole database for a write, so it serialises them.)
+     *
+     * @param Post $model
+     */
+    protected function saveModel(Model $model, OriginalContext $context): void
+    {
+        $limited = $model->exists
+            ? $model->isDirty(['status', 'expires_at']) && $model->isActive() && ! $this->wasActive($model)
+            : ! $context->getActor()->hasPermission(Settings::MODERATE);
+
+        if (! $limited) {
+            $model->save();
+
+            return;
         }
 
-        return $model;
+        $this->db->transaction(function () use ($model) {
+            User::query()->whereKey($model->user_id)->lockForUpdate()->first(['id']);
+            $this->assertRoom($model->user_id, $model->exists ? 'status' : 'title', $model->exists ? $model->id : null);
+            $model->save();
+        });
     }
 
     public function saved(object $model, OriginalContext $context): ?object
