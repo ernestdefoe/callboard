@@ -1,0 +1,38 @@
+<?php
+
+namespace ErnestDefoe\Callboard\Api;
+
+use ErnestDefoe\Callboard\Features;
+use ErnestDefoe\Callboard\Settings;
+use Flarum\Api\Context;
+use Flarum\Api\Schema;
+
+/** What the forum's JavaScript needs to know: the viewer's abilities, the settings and which bridges are on. */
+class ForumFields
+{
+    public function __construct(private readonly Settings $settings, private readonly Features $features)
+    {
+    }
+
+    /** @return list<Schema\Attribute> */
+    public function __invoke(): array
+    {
+        $can = fn (string $permission) => fn (object $forum, Context $context) => $context->getActor()->hasPermission($permission);
+
+        return [
+            Schema\Boolean::make('callboardCanView')->get($can(Settings::VIEW)),
+            Schema\Boolean::make('callboardCanPost')->get($can(Settings::POST)),
+            Schema\Boolean::make('callboardCanModerate')->get($can(Settings::MODERATE)),
+            Schema\Arr::make('callboardTypes')->get(fn () => $this->settings->types()),
+            Schema\Integer::make('callboardDefaultDays')->get(fn () => $this->settings->defaultDays()),
+            Schema\Integer::make('callboardMaxDays')->get(fn () => $this->settings->maxDays()),
+            Schema\Boolean::make('callboardPublicInterest')->get(fn () => $this->settings->publicInterest()),
+            Schema\Str::make('callboardDiscussionMode')->get(fn () => $this->settings->discussionMode()),
+            Schema\Arr::make('callboardBridges')->get(fn () => [
+                'messages' => $this->features->messages,
+                'garage' => $this->features->garage,
+                'corkboard' => $this->features->corkboard,
+            ]),
+        ];
+    }
+}
