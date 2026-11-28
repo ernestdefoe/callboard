@@ -18,15 +18,19 @@ interface Attrs extends ComponentAttrs {
   onchange: () => void;
 }
 
+type Control = Mithril.Vnode<{ onclick?: () => void; disabled?: boolean }>;
+
 /**
- * A private message to a member: flarum/messages' own "Send message" control (the one on
- * profiles), so its rules apply (who may write to whom) and its composer opens as it does there.
+ * flarum/messages' own "Send message" control for a member (the one on profiles), when it
+ * offers one: its rules decide who may write to whom, and its composer opens as it does there.
+ * Null when it doesn't, and then no Message button is shown.
  */
-export function messageUser(user: User, context: Component<ComponentAttrs>) {
+export function messageControl(user: User, context: Component<ComponentAttrs>): (() => void) | null {
+  if (!bridges().messages) return null;
   const controls = UserControls.controls(user, context);
-  const item = controls.has('sendMessage') ? (controls.get('sendMessage') as Mithril.Vnode<{ onclick?: () => void }>) : null;
-  if (item?.attrs?.onclick) item.attrs.onclick();
-  else app.alerts.show({ type: 'error' }, t('bridges.unavailable'));
+  const item = controls.has('sendMessage') ? (controls.get('sendMessage') as Control) : null;
+
+  return item?.attrs?.onclick && !item.attrs.disabled ? item.attrs.onclick : null;
 }
 
 /**
@@ -81,15 +85,10 @@ export default class Requests extends Component<Attrs> {
       );
     }
     const user = interest.user();
-    if (
-      this.attrs.post.canEdit() &&
-      interest.status() === 'accepted' &&
-      user &&
-      bridges().messages &&
-      app.session.user?.attribute('canSendAnyMessage')
-    ) {
+    const message = this.attrs.post.canEdit() && interest.status() === 'accepted' && user ? messageControl(user, this) : null;
+    if (message) {
       buttons.push(
-        <Button className="Button Button--small" icon="fas fa-envelope" onclick={() => messageUser(user, this)}>
+        <Button className="Button Button--small" icon="fas fa-envelope" onclick={message}>
           {t('requests.message')}
         </Button>
       );

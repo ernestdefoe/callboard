@@ -14,7 +14,7 @@ import type Model from 'flarum/common/Model';
 import type Discussion from 'flarum/common/models/Discussion';
 import DiscussionControls from 'flarum/forum/utils/DiscussionControls';
 import plainText from './text';
-import Requests, { privateNote, messageUser } from './Requests';
+import Requests, { privateNote, messageControl } from './Requests';
 import InterestModal from './InterestModal';
 import GarageModal from './GarageModal';
 import { statePill, payTag, typeLabel } from './NoteCard';
@@ -32,6 +32,8 @@ export default class PostPage extends Page {
   post!: CallboardPost | null;
   interests!: CallboardInterest[] | null;
   busy!: string | null;
+  /** The linked discussion, loaded for Corkboard's control (author only). */
+  discussionModel: Discussion | null = null;
 
   oninit(vnode: Mithril.Vnode<IPageAttrs, this>) {
     super.oninit(vnode);
@@ -45,12 +47,40 @@ export default class PostPage extends Page {
         this.post = post;
         app.setTitle(post.title());
         this.loadInterests();
+        this.loadDiscussion();
         m.redraw();
       },
       () => {
         /* app.request already showed the error page */
       }
     );
+  }
+
+  /**
+   * The linked discussion's model, for the author with Corkboard on: Corkboard's "Add to a
+   * board" control is asked of it, and the step shows only when Corkboard offers one.
+   */
+  loadDiscussion() {
+    const d = this.post!.discussion();
+    if (!d || !this.post!.canEdit() || !bridges().corkboard) return;
+    app.store.find<Discussion>('discussions', String(d.id)).then(
+      (discussion) => {
+        this.discussionModel = discussion;
+        m.redraw();
+      },
+      () => {
+        /* app.request already showed the alert */
+      }
+    );
+  }
+
+  /** Corkboard's own "Add to a board" control on the linked discussion, when it offers one. */
+  boardControl(): (() => void) | null {
+    if (!this.discussionModel) return null;
+    const controls = DiscussionControls.userControls(this.discussionModel, this);
+    const item = controls.has('corkboard') ? (controls.get('corkboard') as Mithril.Vnode<{ onclick?: () => void }>) : null;
+
+    return item?.attrs?.onclick || null;
   }
 
   /** The requests: the author and moderators always, everyone else only when the list is public. */
@@ -199,12 +229,12 @@ export default class PostPage extends Page {
 
   myRequest(post: CallboardPost, mine: { id: number; status: string }) {
     const author = post.user();
-    const canMessage = mine.status === 'accepted' && author && bridges().messages && app.session.user?.attribute('canSendAnyMessage');
+    const message = mine.status === 'accepted' && author ? messageControl(author, this) : null;
 
     return [
       <p className={`CallboardMine CallboardMine--${mine.status}`}>{t(`post.mine.${mine.status}`)}</p>,
-      canMessage ? (
-        <Button className="Button Button--block" icon="fas fa-envelope" onclick={() => messageUser(author!, this)}>
+      message ? (
+        <Button className="Button Button--block" icon="fas fa-envelope" onclick={message}>
           {t('post.message_author')}
         </Button>
       ) : null,
@@ -306,9 +336,10 @@ export default class PostPage extends Page {
         </Button>
       );
     }
-    if (b.corkboard && d) {
+    const board = this.boardControl();
+    if (board) {
       steps.push(
-        <Button className="Button Button--link" icon="fas fa-table-columns" onclick={() => this.addToBoard(d.id)}>
+        <Button className="Button Button--link" icon="fas fa-table-columns" onclick={board}>
           {t('steps.corkboard')}
         </Button>
       );
@@ -373,24 +404,6 @@ export default class PostPage extends Page {
     if (!confirm(extractText(t('post.delete_confirm')))) return;
     this.post!.delete().then(
       () => m.route.set(app.route('callboard')),
-      () => {
-        /* app.request already showed the alert */
-      }
-    );
-  }
-
-  /**
-   * Corkboard's own "Add to a board" window, opened through the control Corkboard adds to
-   * every discussion (its public UI: Callboard never writes Corkboard's tables).
-   */
-  addToBoard(discussionId: number) {
-    app.store.find<Discussion>('discussions', String(discussionId)).then(
-      (discussion) => {
-        const controls = DiscussionControls.userControls(discussion, this);
-        const item = controls.has('corkboard') ? (controls.get('corkboard') as Mithril.Vnode<{ onclick?: () => void }>) : null;
-        if (item?.attrs?.onclick) item.attrs.onclick();
-        else app.alerts.show({ type: 'error' }, t('bridges.unavailable'));
-      },
       () => {
         /* app.request already showed the alert */
       }

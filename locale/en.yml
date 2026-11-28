@@ -163,9 +163,6 @@ ernestdefoe-callboard:
       invite: "{count, plural, one {Invite your accepted collaborator to the team} other {Invite your # accepted collaborators to the team}}"
       invite_after_publish: Publish the build in Garage, then invite the members you accepted.
 
-    bridges:
-      unavailable: That extension isn't offering this right now. Try again after reloading the page.
-
     garage:
       title: Turn into a Garage team build
       intro: Callboard makes a draft build from this post and takes you to it. Add photos and publish it there, then come back here to invite the members you accepted.
