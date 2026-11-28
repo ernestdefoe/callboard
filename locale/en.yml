@@ -140,6 +140,7 @@ ernestdefoe-callboard:
       cannot_request: You can't send a request on this post.
       not_open: This post isn't taking requests.
       withdraw: Take back my request
+      message_author: Message the author
       mine:
         pending: Your request was sent. The author will answer.
         accepted: The author accepted your request.
@@ -170,7 +171,7 @@ ernestdefoe-callboard:
     profile:
       nav: Callboard
       active: Open posts
-      ended: Ended
+      ended: Filled, closed or ended
       joined: Teams joined through Callboard
       empty: No posts yet.
       empty_own: You haven't posted a call yet.

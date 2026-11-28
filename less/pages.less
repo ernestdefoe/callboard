@@ -335,10 +335,6 @@ html:not(#x-hi) .CallboardNote-title {
   margin-top: 24px;
 }
 
-.CallboardFab {
-  display: none;
-}
-
 // ---------- Skill chips input ----------
 
 .CallboardSkillInput.FormControl {
@@ -349,7 +345,7 @@ html:not(#x-hi) .CallboardNote-title {
   gap: 5px;
   height: auto;
   min-height: 36px;
-  padding: 4px 8px;
+  padding: 3px 8px;
   cursor: text;
 }
 
@@ -386,6 +382,11 @@ html:not(#x-hi) .CallboardNote-title {
   color: var(--control-color);
   font-size: 16px; // 16px or iOS zooms into the field
   padding: 4px 2px;
+
+  @media (min-width: 768px) {
+    font-size: 14px;
+    padding: 2px;
+  }
 }
 
 .CallboardSkillInput-list {
@@ -431,6 +432,22 @@ html:not(#x-hi) .CallboardPostPage-back a {
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 28px;
   align-items: start;
+}
+
+.CallboardPostPage-note .CallboardNote-top {
+  justify-content: flex-start;
+
+  .CallboardState {
+    margin-left: auto;
+  }
+}
+
+.CallboardBox .Select {
+  width: 100%;
+
+  .Select-input {
+    width: 100%;
+  }
 }
 
 .CallboardPostPage-note {
@@ -672,10 +689,25 @@ html:not(#x-hi) .CallboardUserPage-heading {
   gap: 12px;
 }
 
+.CallboardFormModal .Form-group > label {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+}
+
 .CallboardFormModal-count {
-  float: right;
+  margin-left: auto;
   font-weight: 400;
   color: var(--muted-color);
+}
+
+.CallboardFormModal .Select,
+.CallboardFormModal .Select-input,
+.CallboardInterestModal .Select,
+.CallboardInterestModal .Select-input,
+.CallboardGarageModal .Select,
+.CallboardGarageModal .Select-input {
+  width: 100%;
 }
 
 .CallboardSwatches {
@@ -755,18 +787,6 @@ html:not(#x-hi) .CallboardUserPage-heading {
     gap: 16px;
   }
 
-  .CallboardFab {
-    display: inline-flex;
-    position: fixed;
-    right: 16px;
-    // Above Flarum's phone tab bar, when a forum has one.
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--mobile-tab-height, 0px));
-    z-index: 3;
-    border-radius: 999px;
-    padding: 12px 18px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  }
-
   .CallboardPostPage-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -790,7 +810,6 @@ html:not(#x-hi) .CallboardUserPage-heading {
 
   .CallboardFormModal-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
   }
 }
 

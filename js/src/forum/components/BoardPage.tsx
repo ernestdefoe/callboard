@@ -10,7 +10,6 @@ import BoardSidebar from './BoardSidebar';
 import NoteCard from './NoteCard';
 import FiltersModal from './FiltersModal';
 import { TypeChips, FilterControls, DEFAULTS, SORTS, changed, type BoardFilters } from './Filters';
-import { openPostForm } from './openers';
 import type { CallboardPost } from '../../common/models';
 import { t, enabledTypes } from '../util';
 
@@ -107,11 +106,6 @@ export default class BoardPage extends Page {
       <PageStructure className="CallboardPage" hero={() => this.hero()} sidebar={() => <BoardSidebar />}>
         {this.toolbar()}
         {this.grid()}
-        {app.forum.attribute('callboardCanPost') || !app.session.user ? (
-          <Button className="Button Button--primary CallboardFab" icon="fas fa-plus" onclick={() => openPostForm()}>
-            {t('board.new')}
-          </Button>
-        ) : null}
       </PageStructure>
     );
   }

@@ -11,14 +11,16 @@ import username from 'flarum/common/helpers/username';
 import humanTime from 'flarum/common/helpers/humanTime';
 import extractText from 'flarum/common/utils/extractText';
 import type Model from 'flarum/common/Model';
+import type Discussion from 'flarum/common/models/Discussion';
+import DiscussionControls from 'flarum/forum/utils/DiscussionControls';
 import plainText from './text';
-import Requests, { PrivateNote } from './Requests';
+import Requests, { privateNote, messageUser } from './Requests';
 import InterestModal from './InterestModal';
 import GarageModal from './GarageModal';
-import { StatePill, PayTag, TypeLabel } from './NoteCard';
+import { statePill, payTag, typeLabel } from './NoteCard';
 import { openPostForm } from './openers';
 import type { CallboardInterest, CallboardPost } from '../../common/models';
-import { t, bridges, otherModule } from '../util';
+import { t, bridges } from '../util';
 
 /**
  * /callboard/:id: one post. The main column is the note and its details, the
@@ -108,9 +110,9 @@ export default class PostPage extends Page {
     return (
       <header className={`CallboardPostPage-note CallboardNote--${post.color()}`}>
         <div className="CallboardNote-top">
-          <TypeLabel type={post.type()} />
-          <PayTag post={post} />
-          <StatePill state={post.state()} />
+          {typeLabel(post.type())}
+          {payTag(post)}
+          {statePill(post.state())}
           {post.isHidden() ? <span className="CallboardState CallboardState--hidden">{t('state.hidden')}</span> : null}
         </div>
         <h1 className="CallboardPostPage-title">{post.title()}</h1>
@@ -124,7 +126,8 @@ export default class PostPage extends Page {
             username(user)
           )}
           <span>{humanTime(post.createdAt()!)}</span>
-          {end ? <span>{t(post.active() ? 'post.ends' : 'post.ended', { date: end.toLocaleDateString() })}</span> : null}
+          {end && post.active() ? <span>{t('post.ends', { date: end.toLocaleDateString() })}</span> : null}
+          {end && post.state() === 'expired' ? <span>{t('post.ended', { date: end.toLocaleDateString() })}</span> : null}
         </div>
         {post.skills().length ? (
           <ul className="CallboardSkills">
@@ -178,6 +181,11 @@ export default class PostPage extends Page {
       return (
         <div className="CallboardBox">
           <p className={`CallboardMine CallboardMine--${mine.status}`}>{t(`post.mine.${mine.status}`)}</p>
+          {mine.status === 'accepted' && post.user() && bridges().messages && app.session.user?.attribute('canSendAnyMessage') ? (
+            <Button className="Button Button--block" icon="fas fa-envelope" onclick={() => messageUser(post.user()!, this)}>
+              {t('post.message_author')}
+            </Button>
+          ) : null}
           {mine.status === 'pending' ? (
             <Button className="Button Button--block" loading={this.busy === 'withdraw'} onclick={() => this.withdraw(mine.id)}>
               {t('post.withdraw')}
@@ -270,7 +278,7 @@ export default class PostPage extends Page {
       <div className="CallboardBox" id="requests">
         <h2 className="CallboardBox-title">{author ? t('requests.title_author') : t('requests.title_public')}</h2>
         <Requests post={post} interests={this.interests} onchange={() => this.refresh()} />
-        {author ? <PrivateNote /> : null}
+        {author ? privateNote() : null}
       </div>
     );
   }
@@ -340,9 +348,10 @@ export default class PostPage extends Page {
   }
 
   withdraw(id: number) {
+    // A stored record (pushed, so it exists): delete() sends nothing for a record never saved.
     const interest =
       app.store.getById<CallboardInterest>('callboard-interests', String(id)) ||
-      app.store.createRecord<CallboardInterest>('callboard-interests', { id: String(id), attributes: {} } as any);
+      app.store.pushObject<CallboardInterest>({ type: 'callboard-interests', id: String(id), attributes: {} } as any)!;
     this.busy = 'withdraw';
     interest
       .delete()
@@ -366,10 +375,17 @@ export default class PostPage extends Page {
     );
   }
 
-  /** Corkboard's own "Add to a board" window, with this post's discussion. */
+  /**
+   * Corkboard's own "Add to a board" window, opened through the control Corkboard adds to
+   * every discussion (its public UI: Callboard never writes Corkboard's tables).
+   */
   addToBoard(discussionId: number) {
-    Promise.all([app.store.find('discussions', String(discussionId)), otherModule('ext:ernestdefoe/corkboard/forum/components/index')]).then(
-      ([discussion, corkboard]) => app.modal.show(corkboard.AddToBoardModal, { discussion }),
+    app.store.find<Discussion>('discussions', String(discussionId)).then(
+      (discussion) => {
+        const controls = DiscussionControls.userControls(discussion, this);
+        const item = controls.has('corkboard') ? (controls.get('corkboard') as Mithril.Vnode<{ onclick?: () => void }>) : null;
+        item?.attrs?.onclick?.();
+      },
       () => {
         /* app.request already showed the alert */
       }

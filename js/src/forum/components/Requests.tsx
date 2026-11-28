@@ -8,7 +8,9 @@ import Icon from 'flarum/common/components/Icon';
 import username from 'flarum/common/helpers/username';
 import type User from 'flarum/common/models/User';
 import type { CallboardInterest, CallboardPost } from '../../common/models';
-import { t, bridges, otherModule } from '../util';
+import UserControls from 'flarum/forum/utils/UserControls';
+import type Mithril from 'mithril';
+import { t, bridges } from '../util';
 
 interface Attrs extends ComponentAttrs {
   post: CallboardPost;
@@ -16,12 +18,14 @@ interface Attrs extends ComponentAttrs {
   onchange: () => void;
 }
 
-/** Open a private message to a member (flarum/messages), the way its own "Send message" does. */
-export function messageUser(user: User) {
-  Promise.all([import('flarum/forum/components/ComposerBody'), otherModule('ext:flarum/messages/forum/components/MessageComposer')]).then(
-    ([, composer]) =>
-      app.composer.load(() => Promise.resolve(composer), { user: app.session.user, recipients: [user] }).then(() => app.composer.show())
-  );
+/**
+ * A private message to a member: flarum/messages' own "Send message" control (the one on
+ * profiles), so its rules apply (who may write to whom) and its composer opens as it does there.
+ */
+export function messageUser(user: User, context: Component<any>) {
+  const controls = UserControls.controls(user, context);
+  const item = controls.has('sendMessage') ? (controls.get('sendMessage') as Mithril.Vnode<{ onclick?: () => void }>) : null;
+  item?.attrs?.onclick?.();
 }
 
 /**
@@ -84,7 +88,7 @@ export default class Requests extends Component<Attrs> {
       app.session.user?.attribute('canSendAnyMessage')
     ) {
       buttons.push(
-        <Button className="Button Button--small" icon="fas fa-envelope" onclick={() => messageUser(user)}>
+        <Button className="Button Button--small" icon="fas fa-envelope" onclick={() => messageUser(user, this)}>
           {t('requests.message')}
         </Button>
       );
@@ -102,7 +106,7 @@ export default class Requests extends Component<Attrs> {
   }
 }
 
-export function PrivateNote() {
+export function privateNote() {
   return (
     <p className="CallboardPrivate">
       <Icon name="fas fa-lock" /> {app.forum.attribute('callboardPublicInterest') ? t('requests.private_public') : t('requests.private')}

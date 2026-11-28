@@ -7,16 +7,16 @@ import humanTime from 'flarum/common/helpers/humanTime';
 import type { CallboardPost } from '../../common/models';
 import { t, postUrl, endsSoon, TYPE_ICONS } from '../util';
 
-export function StatePill({ state }: { state: string }) {
+export function statePill(state: string) {
   return <span className={`CallboardState CallboardState--${state}`}>{t(`state.${state}`)}</span>;
 }
 
-export function PayTag({ post }: { post: CallboardPost }) {
+export function payTag(post: CallboardPost) {
   const pay = post.compensation();
   return pay ? <span className="CallboardPay">{t(`compensation.${pay}`)}</span> : null;
 }
 
-export function TypeLabel({ type }: { type: string }) {
+export function typeLabel(type: string) {
   return (
     <span className="CallboardType">
       <Icon name={TYPE_ICONS[type] || 'fas fa-thumbtack'} /> {t(`type.${type}`)}
@@ -46,8 +46,8 @@ export default class NoteCard extends Component<NoteCardAttrs> {
     return (
       <Link href={postUrl(post)} className={`CallboardNote CallboardNote--${post.color()}`} style={{ '--cb-tilt': `${tilt * 0.3}deg` }}>
         <div className="CallboardNote-top">
-          <TypeLabel type={post.type()} />
-          <PayTag post={post} />
+          {typeLabel(post.type())}
+          {payTag(post)}
         </div>
         <h3 className="CallboardNote-title">{post.title()}</h3>
         <p className="CallboardNote-summary">{post.summary()}</p>
@@ -66,15 +66,17 @@ export default class NoteCard extends Component<NoteCardAttrs> {
           {ends ? <span className="CallboardNote-ends">{ends}</span> : null}
         </div>
         <div className="CallboardNote-foot">
-          <StatePill state={post.state()} />
+          {statePill(post.state())}
           {garage ? (
             <span className="CallboardNote-garage">
               <Icon name="fas fa-warehouse" /> {t('note.garage')}
             </span>
           ) : null}
-          <span className="CallboardNote-interest">
-            <Icon name="fas fa-hand" /> {t('note.interested', { count: post.interestCount() })}
-          </span>
+          {post.interestCount() ? (
+            <span className="CallboardNote-interest">
+              <Icon name="fas fa-hand" /> {t('note.interested', { count: post.interestCount() })}
+            </span>
+          ) : null}
         </div>
       </Link>
     );

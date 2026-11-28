@@ -45,8 +45,3 @@ export interface Bridges {
 export function bridges(): Bridges {
   return app.forum.attribute<Bridges>('callboardBridges') || { messages: false, garage: false, corkboard: false };
 }
-
-/** Another extension's module, loaded from its own bundle (or its lazy chunk) through Flarum's registry. */
-export function otherModule<T = any>(path: string): Promise<T> {
-  return flarum.reg.asyncModuleImport(path);
-}
