@@ -88,7 +88,7 @@ export default class PostPage extends Page {
         <div className="CallboardPostPage-grid">
           <main className="CallboardPostPage-main">
             {this.note(post)}
-            <section className="CallboardPostPage-details">{plainText(post.details())}</section>
+            {post.details() ? <section className="CallboardPostPage-details">{plainText(post.details())}</section> : null}
             {this.discussionCard(post)}
             {this.garageCard(post)}
           </main>
@@ -126,8 +126,8 @@ export default class PostPage extends Page {
             username(user)
           )}
           <span>{humanTime(post.createdAt()!)}</span>
-          {end && post.active() ? <span>{t('post.ends', { date: end.toLocaleDateString() })}</span> : null}
-          {end && post.state() === 'expired' ? <span>{t('post.ended', { date: end.toLocaleDateString() })}</span> : null}
+          {end && post.active() ? <span>{t('post.ends', { date: dayjs(end).format('LL') })}</span> : null}
+          {end && post.state() === 'expired' ? <span>{t('post.ended', { date: dayjs(end).format('LL') })}</span> : null}
         </div>
         {post.skills().length ? (
           <ul className="CallboardSkills">
@@ -239,14 +239,12 @@ export default class PostPage extends Page {
           <Select id="cb-status" value={post.status()} options={statuses} onchange={(status: string) => this.save({ status }, 'status')} />
         </div>
         <div className="CallboardBox-buttons">
-          <Button
-            className="Button"
-            icon="fas fa-rotate"
-            loading={this.busy === 'renew'}
-            onclick={() => this.save({ endsIn: days, status: post.active() ? post.status() : 'open' }, 'renew')}
-          >
-            {t('post.renew')}
-          </Button>
+          {/* Renewing is for a post that is running or ran out; a filled or closed one reopens with the status. */}
+          {post.active() || post.state() === 'expired' ? (
+            <Button className="Button" icon="fas fa-rotate" loading={this.busy === 'renew'} onclick={() => this.save({ endsIn: days }, 'renew')}>
+              {t('post.renew')}
+            </Button>
+          ) : null}
           <Button className="Button" icon="fas fa-pencil" onclick={() => openPostForm(post)}>
             {t('post.edit')}
           </Button>

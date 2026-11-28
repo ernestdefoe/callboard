@@ -72,7 +72,7 @@ export class FilterControls extends Component<Attrs & { stacked?: boolean }> {
         'pay',
         <Select
           value={f.pay}
-          options={{ '': extractText(t('filters.any_pay')), ...options(['paid', 'volunteer'], 'compensation') }}
+          options={{ '': extractText(t(this.attrs.stacked ? 'filters.any' : 'filters.any_pay')), ...options(['paid', 'volunteer'], 'compensation') }}
           onchange={(pay: string) => set({ pay })}
         />
       ),

@@ -84,7 +84,10 @@ export default class SkillInput extends Component<SkillInputAttrs> {
     const field = e.target as HTMLInputElement;
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
-      this.add(field.value);
+      const typed = field.value;
+      // Cleared at once, not at the next redraw: a fast typist's next letters land in an empty field.
+      field.value = '';
+      this.add(typed);
     } else if (e.key === 'Backspace' && !field.value && this.attrs.value.length) {
       this.remove(this.attrs.value[this.attrs.value.length - 1]);
     }

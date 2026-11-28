@@ -58,7 +58,7 @@ export default class PostFormModal extends FormModal<Attrs> {
     const options: Record<string, string> = {};
     const post = this.attrs.post;
     if (post)
-      options.keep = extractText(post.expiresAt() ? t('form.ends_keep', { date: post.expiresAt()!.toLocaleDateString() }) : t('form.ends_keep_none'));
+      options.keep = extractText(post.expiresAt() ? t('form.ends_keep', { date: dayjs(post.expiresAt()!).format('LL') }) : t('form.ends_keep_none'));
     PRESETS.filter((d) => !max || d <= max).forEach((d) => (options[String(d)] = extractText(t('form.ends_days', { count: d }))));
     if (max && !PRESETS.includes(max)) options[String(max)] = extractText(t('form.ends_days', { count: max }));
     if (!max) options['0'] = extractText(t('form.ends_never'));

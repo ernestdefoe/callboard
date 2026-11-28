@@ -56,6 +56,7 @@ ernestdefoe-callboard:
       skills_placeholder: Filter by skill
       pay: Paid or volunteer
       any_pay: Paid or volunteer
+      any: Any
       state: Status
       sort: Sort
       clear: Clear
