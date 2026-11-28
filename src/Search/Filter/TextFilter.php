@@ -25,7 +25,9 @@ class TextFilter extends ListFilter
         $words = array_slice(PostWord::split(mb_substr($this->asString($value), 0, 100)), 0, 6);
         // Nothing searchable typed (only punctuation, say): nothing matches.
         if (! $words) {
-            $state->getQuery()->whereRaw($negate ? '1 = 1' : '1 = 0');
+            if (! $negate) {
+                $state->getQuery()->whereIn('callboard_posts.id', []);
+            }
 
             return;
         }

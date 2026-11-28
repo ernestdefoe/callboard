@@ -34,6 +34,7 @@ class EndingSort extends Sort
         $direction = $direction === 'desc' ? 'desc' : 'asc';
         $column = $query->getQuery()->getGrammar()->wrap('callboard_posts.expires_at');
 
+        // NULLs sort first on MySQL/SQLite and last on PostgreSQL: the CASE puts them last everywhere.
         $query->orderByRaw("CASE WHEN $column IS NULL THEN 1 ELSE 0 END ".$direction)
             ->orderBy('callboard_posts.expires_at', $direction);
     }

@@ -43,7 +43,7 @@ class SkillResource extends AbstractDatabaseResource
     public function scope(Builder $query, OriginalContext $context): void
     {
         if (! $context->getActor()->hasPermission(Settings::VIEW)) {
-            $query->whereRaw('1 = 0');
+            $query->whereIn('callboard_skills.id', []);
         }
     }
 

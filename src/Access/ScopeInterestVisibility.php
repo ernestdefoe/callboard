@@ -28,7 +28,7 @@ class ScopeInterestVisibility
 
         $public = $this->settings->publicInterest();
         if ($actor->isGuest() && ! $public) {
-            $query->whereRaw('1 = 0');
+            $query->whereIn('callboard_interests.id', []);
 
             return;
         }

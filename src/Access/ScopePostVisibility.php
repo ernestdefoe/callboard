@@ -16,7 +16,7 @@ class ScopePostVisibility
     public function __invoke(User $actor, Builder $query): void
     {
         if (! $actor->hasPermission(Settings::VIEW)) {
-            $query->whereRaw('1 = 0');
+            $query->whereIn('callboard_posts.id', []);
 
             return;
         }

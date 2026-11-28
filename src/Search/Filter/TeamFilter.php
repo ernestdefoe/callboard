@@ -31,7 +31,7 @@ class TeamFilter extends ListFilter
         $featuring = $user ? $this->builds->featuring($user) : null;
 
         if (! $user || ! $featuring) {
-            $state->getQuery()->whereRaw('1 = 0');
+            $state->getQuery()->whereIn('callboard_posts.id', []);
 
             return;
         }

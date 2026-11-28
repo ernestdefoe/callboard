@@ -2,6 +2,7 @@
 
 namespace ErnestDefoe\Callboard\Gdpr;
 
+use ErnestDefoe\Callboard\Counts;
 use ErnestDefoe\Callboard\Erasure;
 use ErnestDefoe\Callboard\Interest;
 use ErnestDefoe\Callboard\Post;
@@ -31,7 +32,7 @@ class CallboardData extends Type
 
     /*
      * flarum/gdpr builds its data types with `new` and a fixed argument list, so nothing can
-     * be injected here: Erasure comes from the container when the erasure runs.
+     * be injected here. Erasure and Counts need no services, so they are made here too.
      */
     public function export(): ?array
     {
@@ -62,6 +63,6 @@ class CallboardData extends Type
 
     public function delete(): void
     {
-        resolve(Erasure::class)->forget($this->user);
+        (new Erasure(new Counts()))->forget($this->user);
     }
 }

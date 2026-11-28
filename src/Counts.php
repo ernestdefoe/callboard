@@ -23,8 +23,9 @@ class Counts
             return;
         }
 
-        $counts = Interest::query()->toBase()->whereIn('post_id', $postIds)->where('status', '!=', Interest::DECLINED)
-            ->groupBy('post_id')->selectRaw('post_id, count(*) as n')->pluck('n', 'post_id');
+        $counts = Post::query()->whereIn('id', $postIds)
+            ->withCount(['interests' => fn ($q) => $q->where('status', '!=', Interest::DECLINED)])
+            ->pluck('interests_count', 'id');
 
         // toBase(): a counter is not an edit, so updated_at stays.
         Post::query()->whereIn('id', $postIds)->toBase()->update(['interest_count' => $this->case($postIds, $counts->all())]);
@@ -43,12 +44,7 @@ class Counts
             return;
         }
 
-        $base = Skill::query()->toBase();
-        $counts = $base->newQuery()->from('callboard_post_skill')
-            ->whereIn('skill_id', $skillIds)
-            ->groupBy('skill_id')
-            ->selectRaw('skill_id, count(*) as uses')
-            ->pluck('uses', 'skill_id');
+        $counts = Skill::query()->whereIn('id', $skillIds)->withCount('posts')->pluck('posts_count', 'id');
 
         Skill::query()->whereIn('id', $skillIds)->update(['use_count' => $this->case($skillIds, $counts->all())]);
         Skill::query()->whereIn('id', $skillIds)->where('use_count', 0)->delete();

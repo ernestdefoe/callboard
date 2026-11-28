@@ -24,6 +24,12 @@ class Skill extends AbstractModel
 
     protected $casts = ['use_count' => 'integer'];
 
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<Post, $this> */
+    public function posts(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Post::class, 'callboard_post_skill', 'skill_id', 'post_id');
+    }
+
     /** A typed name tidied: spaces collapsed, cut to the column's length. */
     public static function clean(string $name): string
     {
