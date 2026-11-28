@@ -6,3 +6,4 @@ composer.lock
 .phpunit.result.cache
 /tests/integration/tmp
 /js/coverage-ts
+js/src/forum/generated
