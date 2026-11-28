@@ -3,6 +3,7 @@
 namespace ErnestDefoe\Callboard\Api;
 
 use ErnestDefoe\Callboard\Features;
+use ErnestDefoe\Callboard\Post;
 use ErnestDefoe\Callboard\Settings;
 use Flarum\Api\Context;
 use Flarum\Api\Schema;
@@ -24,10 +25,13 @@ class ForumFields
             Schema\Boolean::make('callboardCanPost')->get($can(Settings::POST)),
             Schema\Boolean::make('callboardCanModerate')->get($can(Settings::MODERATE)),
             Schema\Arr::make('callboardTypes')->get(fn () => $this->settings->types()),
+            Schema\Arr::make('callboardColors')->get(fn () => Post::COLORS),
             Schema\Integer::make('callboardDefaultDays')->get(fn () => $this->settings->defaultDays()),
             Schema\Integer::make('callboardMaxDays')->get(fn () => $this->settings->maxDays()),
             Schema\Boolean::make('callboardPublicInterest')->get(fn () => $this->settings->publicInterest()),
             Schema\Str::make('callboardDiscussionMode')->get(fn () => $this->settings->discussionMode()),
+            // Set by Extend\Conditional (extend.php): the server's view of which bridges are on,
+            // so the buttons and the server rules agree.
             Schema\Arr::make('callboardBridges')->get(fn () => [
                 'messages' => $this->features->messages,
                 'garage' => $this->features->garage,

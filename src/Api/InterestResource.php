@@ -9,7 +9,7 @@ use ErnestDefoe\Callboard\Interest;
 use ErnestDefoe\Callboard\Notification\AnsweredBlueprint;
 use ErnestDefoe\Callboard\Notification\InterestBlueprint;
 use ErnestDefoe\Callboard\Notification\Types;
-use ErnestDefoe\Callboard\Post;
+use ErnestDefoe\Callboard\Settings;
 use ErnestDefoe\Callboard\Skill;
 use Flarum\Api\Context;
 use Flarum\Api\Endpoint;
@@ -43,6 +43,7 @@ class InterestResource extends AbstractDatabaseResource
         private readonly Counts $counts,
         private readonly Builds $builds,
         private readonly Batch $batch,
+        private readonly Settings $settings,
     ) {
     }
 
@@ -99,13 +100,14 @@ class InterestResource extends AbstractDatabaseResource
         if (! $post || ! $actor->can('request', $post)) {
             throw $this->invalid('post', 'cannot_request');
         }
-        // Asked first: a unique-key error would abort the request's transaction on PostgreSQL.
-        // The key still turns away the second of two requests sent at the same moment.
+        // Asked first, so the usual case is a clear answer rather than a database error (inside a
+        // transaction, PostgreSQL also refuses every later statement after one). The unique key
+        // still turns away the second of two requests sent at the same moment.
         if (Interest::query()->where('post_id', $post->id)->where('user_id', $actor->id)->exists()) {
             throw $this->invalid('post', 'already_requested');
         }
-        // 10 a minute, 40 a day.
-        if (! $actor->isAdmin() && ! $this->rateLimit->spend("callboard.interests.$actor->id", 10, 40)) {
+        // The admin's daily limit, and a burst cap a minute.
+        if (! $actor->hasPermission(Settings::MODERATE) && ! $this->rateLimit->spend("callboard.interests.$actor->id", Settings::REQUESTS_PER_MINUTE, $this->settings->requestsPerDay())) {
             throw $this->invalid('message', 'too_many_requests');
         }
         // The skill they bring is one the post asks for, or none.
@@ -189,7 +191,8 @@ class InterestResource extends AbstractDatabaseResource
             Schema\Str::make('skill')->nullable()->writableOnCreate()->maxLength(Skill::MAX_NAME)
                 ->set(fn (Interest $i, ?string $value) => $i->skill = trim((string) $value) === '' ? null : Skill::clean((string) $value)),
             Schema\Str::make('status')
-                ->writable(fn (Interest $i, Context $context) => $i->exists && $context->getActor()->can('answer', $i))
+                // Answered once: going back and forth would send the member alert after alert.
+                ->writable(fn (Interest $i, Context $context) => $i->exists && $i->status === Interest::PENDING && $context->getActor()->can('answer', $i))
                 ->in([Interest::ACCEPTED, Interest::DECLINED]),
             Schema\DateTime::make('createdAt')->property('created_at'),
             Schema\DateTime::make('answeredAt')->property('answered_at')->nullable(),

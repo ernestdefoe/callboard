@@ -119,6 +119,44 @@ class PostTest extends CallboardTestCase
     }
 
     #[Test]
+    public function words_that_the_database_counts_as_one_never_fail_a_save()
+    {
+        // MySQL's collation treats these as the same word; the post must save all the same.
+        [$status, $body] = $this->createPost(2, ['title' => 'Resume résumé Strasse straße', 'skills' => ['résumé', 'Resume']]);
+        $this->assertSame(201, $status, json_encode($body));
+        $this->assertSame([$body['data']['id']], $this->board(null, ['q' => 'resum']));
+    }
+
+    #[Test]
+    public function a_hidden_posts_skills_are_not_suggested()
+    {
+        [, $body] = $this->createPost(2, ['skills' => ['Haskell']]);
+        $suggest = function (?int $as) {
+            [, $skills] = $this->call('GET', '/api/callboard-skills', $as, null, ['filter' => ['q' => 'hask']]);
+
+            return array_map(fn ($s) => $s['attributes']['name'], $skills['data']);
+        };
+        $this->assertSame(['Haskell'], $suggest(null));
+
+        $this->assertSame(200, $this->patchPost(1, $body['data']['id'], ['isHidden' => true])[0]);
+        $this->assertSame([], $suggest(null));
+        $this->assertSame(1, $this->database()->table('callboard_post_skill')->count(), 'the hidden post keeps its skill');
+
+        $this->assertSame(200, $this->patchPost(1, $body['data']['id'], ['isHidden' => false])[0]);
+        $this->assertSame(['Haskell'], $suggest(null));
+    }
+
+    #[Test]
+    public function a_discussion_that_cannot_be_started_never_costs_the_post()
+    {
+        $this->database()->table('group_permission')->where('permission', 'startDiscussion')->delete();
+        [$status, $body] = $this->createPost(2, ['startDiscussion' => true]);
+        $this->assertSame(201, $status, json_encode($body));
+        $this->assertNull($body['data']['attributes']['discussion']);
+        $this->assertFalse($body['data']['attributes']['canStartDiscussion']);
+    }
+
+    #[Test]
     public function the_author_can_start_the_linked_discussion()
     {
         [, $body] = $this->createPost(2, ['startDiscussion' => true]);

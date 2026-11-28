@@ -2,7 +2,6 @@
 
 namespace ErnestDefoe\Callboard\Search\Filter;
 
-use Carbon\Carbon;
 use ErnestDefoe\Callboard\Post;
 use Flarum\Search\Database\DatabaseSearchState;
 use Flarum\Search\SearchState;
@@ -36,14 +35,11 @@ class StateFilter extends ListFilter
     /** @param Builder<Post> $q */
     private function apply(Builder $q, string $key): void
     {
-        $now = Carbon::now();
-        $running = fn (Builder $q) => $q->whereNull('callboard_posts.expires_at')->orWhere('callboard_posts.expires_at', '>', $now);
-
         match ($key) {
-            'active' => $q->whereIn('callboard_posts.status', Post::ACTIVE)->where($running),
-            'ended' => $q->whereNotIn('callboard_posts.status', Post::ACTIVE)->orWhere('callboard_posts.expires_at', '<=', $now),
-            'open', 'discussing' => $q->where('callboard_posts.status', $key)->where($running),
-            'expired' => $q->whereIn('callboard_posts.status', Post::ACTIVE)->where('callboard_posts.expires_at', '<=', $now),
+            'active' => $q->active(),
+            'ended' => $q->ended(),
+            'open', 'discussing' => $q->active()->where('callboard_posts.status', $key),
+            'expired' => $q->expired(),
             default => $q->where('callboard_posts.status', $key),
         };
     }

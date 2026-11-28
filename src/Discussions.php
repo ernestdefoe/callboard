@@ -9,6 +9,7 @@ use Flarum\Foundation\ValidationException;
 use Flarum\Http\UrlGenerator;
 use Flarum\Locale\TranslatorInterface;
 use Flarum\User\User;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -34,7 +35,12 @@ class Discussions
     public function start(Post $post, User $actor, ServerRequestInterface $request): Discussion
     {
         // One start per post at a time: a second click is told to wait, it never waits.
-        $lock = $this->cache->lock('callboard.discussion.'.$post->id, 30);
+        $store = $this->cache->getStore();
+        if (! $store instanceof LockProvider) {
+            return $this->create($post->refresh(), $actor, $request);
+        }
+
+        $lock = $store->lock('callboard.discussion.'.$post->id, 30);
         if (! $lock->get()) {
             throw $this->refuse('busy');
         }

@@ -30,10 +30,6 @@ class CallboardData extends Type
         return self::staticTranslator()->trans('ernestdefoe-callboard.lib.gdpr.delete');
     }
 
-    /*
-     * flarum/gdpr builds its data types with `new` and a fixed argument list, so nothing can
-     * be injected here. Erasure and Counts need no services, so they are made here too.
-     */
     public function export(): ?array
     {
         $posts = Post::query()->with('skills')->where('user_id', $this->user->id)->orderBy('id')->get();
@@ -61,6 +57,10 @@ class CallboardData extends Type
         $this->delete();
     }
 
+    /*
+     * flarum/gdpr builds its data types with `new` and a fixed argument list, so nothing can
+     * be injected here. Erasure and Counts need no services, so they are made here too.
+     */
     public function delete(): void
     {
         (new Erasure(new Counts()))->forget($this->user);

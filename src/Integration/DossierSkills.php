@@ -2,27 +2,23 @@
 
 namespace ErnestDefoe\Callboard\Integration;
 
-use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Str;
+use Ernestdefoe\Dossier\Skill;
 
 /**
- * Dossier's approved skill catalogue, read (never written): the names whose
- * slug starts with what was typed, an index lookup on Dossier's unique slug.
+ * Dossier's approved skill catalogue, read (never written) through Dossier's own model:
+ * the names whose slug starts with what was typed, slugged Dossier's way, so an index
+ * lookup on its unique slug serves it.
  */
 class DossierSkills extends SkillSuggestions
 {
-    public function __construct(private readonly ConnectionInterface $db)
-    {
-    }
-
     public function matching(string $prefix, int $limit): array
     {
-        $slug = Str::slug($prefix);
+        $slug = Skill::slugFor($prefix);
         if ($slug === '') {
             return [];
         }
 
-        return $this->db->table('dossier_skills')
+        return Skill::query()
             ->where('approved', true)
             ->where('slug', 'like', addcslashes($slug, '%_\\').'%')
             ->orderBy('name')

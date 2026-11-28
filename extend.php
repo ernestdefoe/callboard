@@ -17,6 +17,7 @@
 
 use ErnestDefoe\Callboard\Access;
 use ErnestDefoe\Callboard\Api;
+use ErnestDefoe\Callboard\CallboardServiceProvider;
 use ErnestDefoe\Callboard\Console\RemindCommand;
 use ErnestDefoe\Callboard\Event\DiscussionWanted;
 use ErnestDefoe\Callboard\Extend\Feature;
@@ -55,6 +56,9 @@ return [
 
     new Extend\Locales(__DIR__.'/locale'),
 
+    (new Extend\ServiceProvider())
+        ->register(CallboardServiceProvider::class),
+
     (new Extend\View())
         ->namespace('ernestdefoe-callboard', __DIR__.'/views'),
 
@@ -78,6 +82,8 @@ return [
         ->default('ernestdefoe-callboard.default_days', 30)
         ->default('ernestdefoe-callboard.max_days', 90)
         ->default('ernestdefoe-callboard.max_active', 5)
+        ->default('ernestdefoe-callboard.posts_per_day', 10)
+        ->default('ernestdefoe-callboard.requests_per_day', 40)
         ->default('ernestdefoe-callboard.public_interest', false)
         ->default('ernestdefoe-callboard.discussion_mode', 'click')
         ->default('ernestdefoe-callboard.discussion_tag', 'none')

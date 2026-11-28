@@ -235,6 +235,8 @@ ernestdefoe-callboard:
       max_days_help: 0 allows posts with no end date.
       max_active: Open posts a member may have at once
       max_active_help: 0 for no limit. Moderators aren't limited.
+      posts_per_day: New posts a member may write in a day
+      requests_per_day: "\"I'm interested\" requests a member may send in a day"
       public_interest: Everyone sees who is interested in a post
       public_interest_help: Off, only the post's author (and moderators) see who sent a request. Either way, the notes stay private between the author and each member, and no email address is ever shown.
       discussion_mode: Discussions for comments

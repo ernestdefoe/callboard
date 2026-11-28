@@ -54,7 +54,8 @@ class PostResource extends AbstractDatabaseResource
         private readonly Counts $counts,
         private readonly Skills $skillTags,
         private readonly DiscussionRules $discussionRules,
-        private readonly Dispatcher $bus,
+        // Not $events: AbstractResource already has that property.
+        private readonly Dispatcher $dispatcher,
         private readonly Builds $builds,
         private readonly Batch $batch,
     ) {
@@ -124,8 +125,8 @@ class PostResource extends AbstractDatabaseResource
         if (! $actor->hasPermission(Settings::MODERATE)) {
             $this->assertRoom($actor->id, 'title');
         }
-        // 3 a minute, 10 a day: enough to post a few calls, not to flood the board.
-        if (! $actor->isAdmin() && ! $this->rateLimit->spend("callboard.posts.$actor->id", 3, 10)) {
+        // The admin's daily limit, and a burst cap a minute: enough to post a few calls, not to flood the board.
+        if (! $actor->hasPermission(Settings::MODERATE) && ! $this->rateLimit->spend("callboard.posts.$actor->id", Settings::POSTS_PER_MINUTE, $this->settings->postsPerDay())) {
             throw $this->invalid('title', 'too_many_posts');
         }
 
@@ -162,6 +163,9 @@ class PostResource extends AbstractDatabaseResource
         if (isset($this->skills[$model])) {
             $this->skillTags->sync($model, $this->skills[$model]);
         }
+        if (! $model->wasRecentlyCreated && $model->wasChanged('hidden_at') && ! isset($this->skills[$model])) {
+            $this->counts->skills(array_values(array_map('intval', $model->skills()->pluck('callboard_skills.id')->all())));
+        }
         if ($model->wasRecentlyCreated || $model->wasChanged(['title', 'summary']) || isset($this->skills[$model])) {
             PostWord::index($model->loadMissing('skills'));
         }
@@ -176,7 +180,7 @@ class PostResource extends AbstractDatabaseResource
         $wanted = isset($this->startDiscussion[$model]) || $this->settings->discussionMode() === 'always';
 
         if ($wanted && $this->discussionRules->possible($actor)) {
-            $this->bus->dispatch(new DiscussionWanted($model, $actor, $context->request));
+            $this->dispatcher->dispatch(new DiscussionWanted($model, $actor, $context->request, quiet: true));
         }
 
         return $model;
@@ -186,7 +190,7 @@ class PostResource extends AbstractDatabaseResource
     {
         /** @var Post $model */
         if (isset($this->startDiscussion[$model])) {
-            $this->bus->dispatch(new DiscussionWanted($model, $context->getActor(), $context->request));
+            $this->dispatcher->dispatch(new DiscussionWanted($model, $context->getActor(), $context->request));
         }
 
         return $model;
@@ -323,6 +327,7 @@ class PostResource extends AbstractDatabaseResource
             Schema\Boolean::make('canHide')->get(fn (Post $p, Context $context) => $actor($context)->can('hide', $p)),
             Schema\Boolean::make('canRequest')->get(fn (Post $p, Context $context) => $actor($context)->can('request', $p)),
             Schema\Boolean::make('canStartDiscussion')
+                ->visible(fn (Post $p, Context $context) => ! $context->listing())
                 ->get(fn (Post $p, Context $context) => $actor($context)->can('update', $p) && $this->discussionRules->possible($actor($context))),
         ];
     }

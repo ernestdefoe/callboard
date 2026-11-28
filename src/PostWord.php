@@ -71,8 +71,10 @@ class PostWord extends AbstractModel
         if ($ids) {
             self::query()->whereIn('post_id', $ids)->delete();
         }
+        // insertOrIgnore: MySQL's collation counts "resume" and "résumé" as one word, and the
+        // key (post, word) would turn the second away with an error.
         foreach (array_chunk($rows, 500) as $chunk) {
-            self::query()->insert($chunk);
+            self::query()->insertOrIgnore($chunk);
         }
     }
 }

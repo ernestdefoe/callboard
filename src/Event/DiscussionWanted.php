@@ -17,6 +17,9 @@ class DiscussionWanted
         public readonly Post $post,
         public readonly User $actor,
         public readonly ServerRequestInterface $request,
+        // With a new post: if the discussion can't be started (a tag rule, say), the post is
+        // kept and the reason logged, instead of the member seeing an error for a saved post.
+        public readonly bool $quiet = false,
     ) {
     }
 }

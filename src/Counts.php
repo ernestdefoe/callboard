@@ -32,8 +32,9 @@ class Counts
     }
 
     /**
-     * How many posts carry each skill: one grouped count, one CASE update. A skill no
-     * post carries any more is removed, so the picker only suggests skills in use.
+     * How many posts carry each skill, hidden posts left out (a moderator hid them, so their
+     * skills aren't suggested to anyone): one grouped count, one CASE update. A skill no post
+     * carries at all any more is removed.
      *
      * @param list<int> $skillIds
      */
@@ -44,10 +45,12 @@ class Counts
             return;
         }
 
-        $counts = Skill::query()->whereIn('id', $skillIds)->withCount('posts')->pluck('posts_count', 'id');
+        $counts = Skill::query()->whereIn('id', $skillIds)
+            ->withCount(['posts' => fn ($q) => $q->whereNull('callboard_posts.hidden_at')])
+            ->pluck('posts_count', 'id');
 
         Skill::query()->whereIn('id', $skillIds)->update(['use_count' => $this->case($skillIds, $counts->all())]);
-        Skill::query()->whereIn('id', $skillIds)->where('use_count', 0)->delete();
+        Skill::query()->whereIn('id', $skillIds)->whereDoesntHave('posts')->delete();
     }
 
     /**

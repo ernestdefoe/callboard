@@ -101,6 +101,11 @@ class InterestTest extends CallboardTestCase
         $this->assertSame([3, 4], $this->notified('callboardAnswered'));
         $this->assertSame(1, (int) $this->database()->table('callboard_posts')->where('id', 1)->value('interest_count'), 'declined requests are not counted');
 
+        // Answered once: no going back and forth.
+        [$status] = $patch(2, $a['data']['id'], 'declined');
+        $this->assertNotSame(200, $status);
+        $this->assertSame([3, 4], $this->notified('callboardAnswered'));
+
         // A member takes back a pending request only.
         [$status] = $this->call('DELETE', '/api/callboard-interests/'.$a['data']['id'], 3);
         $this->assertContains($status, [403, 404]);

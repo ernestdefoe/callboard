@@ -21,6 +21,9 @@ class RemindCommand extends Command
     /** @var string */
     protected $description = "Remind authors whose Callboard posts end within three days.";
 
+    /** How many days before its end a post's author is reminded. */
+    public const DAYS_BEFORE = 3;
+
     public function __construct(private readonly NotificationSyncer $notifications)
     {
         parent::__construct();
@@ -34,7 +37,7 @@ class RemindCommand extends Command
         Post::query()->active()
             ->whereNull('callboard_posts.hidden_at')
             ->whereNull('callboard_posts.expiry_notified_at')
-            ->where('callboard_posts.expires_at', '<=', $now->copy()->addDays(3))
+            ->where('callboard_posts.expires_at', '<=', $now->copy()->addDays(self::DAYS_BEFORE))
             ->with('user')
             ->chunkById(200, function ($posts) use ($now, &$sent) {
                 Post::query()->whereIn('id', $posts->modelKeys())->toBase()->update(['expiry_notified_at' => $now]);

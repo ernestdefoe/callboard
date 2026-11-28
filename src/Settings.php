@@ -18,6 +18,12 @@ final class Settings
 
     public const MODERATE = 'ernestdefoe-callboard.moderate';
 
+    /** A burst cap under the daily limits: posts a member may write in one minute. */
+    public const POSTS_PER_MINUTE = 3;
+
+    /** A burst cap under the daily limits: requests a member may send in one minute. */
+    public const REQUESTS_PER_MINUTE = 10;
+
     public function __construct(private readonly SettingsRepositoryInterface $settings)
     {
     }
@@ -44,6 +50,18 @@ final class Settings
     public function maxActive(): int
     {
         return max(0, (int) $this->settings->get('ernestdefoe-callboard.max_active'));
+    }
+
+    /** New posts a member may write in a day (moderators and admins aren't limited); at least 1. */
+    public function postsPerDay(): int
+    {
+        return max(1, (int) $this->settings->get('ernestdefoe-callboard.posts_per_day'));
+    }
+
+    /** Requests a member may send in a day; at least 1. */
+    public function requestsPerDay(): int
+    {
+        return max(1, (int) $this->settings->get('ernestdefoe-callboard.requests_per_day'));
     }
 
     /** Everyone who sees a post sees who is interested (never their messages). Off: only the author. */

@@ -5,7 +5,6 @@ namespace ErnestDefoe\Callboard;
 use Carbon\Carbon;
 use Flarum\Database\AbstractModel;
 use Flarum\Database\ScopeVisibilityTrait;
-use Flarum\Discussion\Discussion;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -95,12 +94,6 @@ class Post extends AbstractModel
         return $this->belongsTo(User::class);
     }
 
-    /** @return BelongsTo<Discussion, $this> */
-    public function discussion(): BelongsTo
-    {
-        return $this->belongsTo(Discussion::class);
-    }
-
     /** @return BelongsToMany<Skill, $this> */
     public function skills(): BelongsToMany
     {
@@ -144,6 +137,17 @@ class Post extends AbstractModel
     {
         return $query->whereIn('callboard_posts.status', self::ACTIVE)
             ->where(fn (Builder $q) => $q->whereNull('callboard_posts.expires_at')->orWhere('callboard_posts.expires_at', '>', Carbon::now()));
+    }
+
+    /**
+     * Past its end date while still open or in discussion.
+     *
+     * @param Builder<self> $query
+     * @return Builder<self>
+     */
+    public function scopeExpired(Builder $query): Builder
+    {
+        return $query->whereIn('callboard_posts.status', self::ACTIVE)->where('callboard_posts.expires_at', '<=', Carbon::now());
     }
 
     /**
