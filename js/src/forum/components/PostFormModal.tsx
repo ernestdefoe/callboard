@@ -173,7 +173,7 @@ export default class PostFormModal extends FormModal<Attrs> {
   discussionChoice() {
     if (this.attrs.post) return null;
     if (app.forum.attribute('callboardDiscussionMode') === 'always') return <p className="helpText">{t('form.discussion_always')}</p>;
-    if (!app.forum.attribute('canStartDiscussion')) return null;
+    if (!app.forum.attribute('canStartDiscussion') || !app.forum.attribute('callboardDiscussionReady')) return null;
     return (
       <div className="Form-group">
         <label className="checkbox">
@@ -206,7 +206,8 @@ export default class PostFormModal extends FormModal<Attrs> {
       !this.attrs.post &&
       this.discussion() &&
       app.forum.attribute('callboardDiscussionMode') !== 'always' &&
-      app.forum.attribute('canStartDiscussion')
+      app.forum.attribute('canStartDiscussion') &&
+      app.forum.attribute('callboardDiscussionReady')
     )
       data.startDiscussion = true;
 

@@ -30,6 +30,9 @@ class ForumFields
             Schema\Integer::make('callboardMaxDays')->get(fn () => $this->settings->maxDays()),
             Schema\Boolean::make('callboardPublicInterest')->get(fn () => $this->settings->publicInterest()),
             Schema\Str::make('callboardDiscussionMode')->get(fn () => $this->settings->discussionMode()),
+            // With flarum/tags, discussions can start only once the admin has picked their tag
+            // (a setting read, no query; per-tag permissions are checked when one starts).
+            Schema\Boolean::make('callboardDiscussionReady')->get(fn () => ! $this->features->tags || $this->settings->discussionTag() !== null),
             // Set by Extend\Conditional (extend.php): the server's view of which bridges are on,
             // so the buttons and the server rules agree.
             Schema\Arr::make('callboardBridges')->get(fn () => [
