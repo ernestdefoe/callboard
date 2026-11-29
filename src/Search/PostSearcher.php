@@ -4,8 +4,8 @@ namespace ErnestDefoe\Callboard\Search;
 
 use ErnestDefoe\Callboard\Api\EndingSort;
 use ErnestDefoe\Callboard\Post;
-use Flarum\Search\Database\DatabaseSearchState;
 use Flarum\Search\Database\AbstractSearcher;
+use Flarum\Search\Database\DatabaseSearchState;
 use Flarum\User\User;
 use Illuminate\Database\Eloquent\Builder;
 

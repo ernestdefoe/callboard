@@ -19,7 +19,7 @@ class RemindCommand extends Command
     protected $signature = 'callboard:remind';
 
     /** @var string */
-    protected $description = "Remind authors whose Callboard posts end within three days.";
+    protected $description = 'Remind authors whose Callboard posts end within three days.';
 
     /** How many days before its end a post's author is reminded. */
     public const DAYS_BEFORE = 3;

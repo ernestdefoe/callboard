@@ -25,8 +25,8 @@ use Flarum\Notification\Notification;
 use Flarum\User\User;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Tobyz\JsonApiServer\Context as OriginalContext;
 use WeakMap;
@@ -154,6 +154,7 @@ class PostResource extends AbstractDatabaseResource
         if ($model->isDirty(['title', 'summary', 'details', 'status', 'expires_at'])) {
             $model->last_activity_at = Carbon::now();
         }
+
         return $model;
     }
 
@@ -161,7 +162,7 @@ class PostResource extends AbstractDatabaseResource
      * A new post, or one reopened or renewed after its end, counts against the author's
      * active-posts limit. The count and the save happen in one transaction holding a lock on
      * the author's user row, so two saves sent at once wait for each other instead of both
-     * passing the count. (SQLite locks the whole database for a write, so it serialises them.)
+     * passing the count. (SQLite locks the whole database for a write, so it serialises them.).
      *
      * @param Post $model
      */
