@@ -3,8 +3,8 @@
 namespace ErnestDefoe\Callboard\Tests\integration\api;
 
 use Carbon\Carbon;
-use Illuminate\Database\ConnectionInterface;
 use ErnestDefoe\Callboard\Tests\integration\CallboardTestCase;
+use Illuminate\Database\ConnectionInterface;
 use PHPUnit\Framework\Attributes\Test;
 
 /** Writing, editing and ending posts: who may, the limits, skills and search words. */

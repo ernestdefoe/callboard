@@ -3,8 +3,8 @@
 namespace ErnestDefoe\Callboard\Tests\integration;
 
 use Carbon\Carbon;
-use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\ConsoleTestCase;
+use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\User\User;
 use Illuminate\Database\ConnectionInterface;
 
