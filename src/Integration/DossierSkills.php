@@ -2,7 +2,7 @@
 
 namespace ErnestDefoe\Callboard\Integration;
 
-use Ernestdefoe\Dossier\Skill;
+use ErnestDefoe\Dossier\Skill;
 
 /**
  * Dossier's approved skill catalogue, read (never written) through Dossier's own model:

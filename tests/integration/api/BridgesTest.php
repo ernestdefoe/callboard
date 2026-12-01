@@ -18,9 +18,9 @@ class BridgesTest extends CallboardTestCase
         return [
             'dossier_skills' => [
                 // Ids and names clear of Dossier's own seeded catalogue.
-                ['id' => 9001, 'name' => 'Weaving design', 'slug' => \Ernestdefoe\Dossier\Skill::slugFor('Weaving design'), 'approved' => 1],
-                ['id' => 9002, 'name' => 'Zork.js', 'slug' => \Ernestdefoe\Dossier\Skill::slugFor('Zork.js'), 'approved' => 1],
-                ['id' => 9003, 'name' => 'Weavers club', 'slug' => \Ernestdefoe\Dossier\Skill::slugFor('Weavers club'), 'approved' => 0],
+                ['id' => 9001, 'name' => 'Weaving design', 'slug' => \ErnestDefoe\Dossier\Skill::slugFor('Weaving design'), 'approved' => 1],
+                ['id' => 9002, 'name' => 'Zork.js', 'slug' => \ErnestDefoe\Dossier\Skill::slugFor('Zork.js'), 'approved' => 1],
+                ['id' => 9003, 'name' => 'Weavers club', 'slug' => \ErnestDefoe\Dossier\Skill::slugFor('Weavers club'), 'approved' => 0],
             ],
         ];
     }
