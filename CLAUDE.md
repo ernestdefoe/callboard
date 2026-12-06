@@ -2,7 +2,7 @@
 
 - **Commit straight to `main` and push. Never open a pull request on this repo.** Commit subjects are conventional (`feat:`, `fix:`); the release drafter bumps from the subject.
 - `js/dist` is committed and is what forums load. After any change under `js/src` or `less/pages.less`, run `npm run build` in `js/` (from a fresh `npm ci`) and commit the bundle; CI fails if it is stale.
-- Publishing a release is Ernest's click. Nothing is announced until he says so. Every change goes to the Command Center for review first. New extension: dev + ernestdefoe.dev only until Ernest has tested it.
+- Publishing a release is Ernest's click. Nothing is announced until he says so. Every change goes to the Command Center for review first. New extension: dev + showcase.ernestdefoe.online only until Ernest has tested it.
 - Scope and decisions: `~/github/scopes/collabboard/SCOPE.md`; mockup https://claude.ai/artifact/FFndJiFyW7RZXQj51sm4ox. Idea: mabioca, edonline d/289 post 2229 (thanks line `@"mabioca"#e2229`).
 
 ## Design rules that exist for a reason
