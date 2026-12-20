@@ -142,7 +142,10 @@ html:not(#x-hi) .CallboardNote {
   gap: 8px;
   min-width: 0;
   padding: 16px 15px 13px;
-  border-radius: 4px 4px 12px 4px;
+  border-start-start-radius: 4px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 12px;
+  border-end-start-radius: 4px;
   background: var(--cb-note);
   color: var(--cb-ink);
   box-shadow: var(--cb-shadow);
@@ -279,7 +282,7 @@ html:not(#x-hi) .CallboardNote-title {
 }
 
 .CallboardNote-ends {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-weight: 700;
   color: #b71c1c;
 
@@ -289,7 +292,7 @@ html:not(#x-hi) .CallboardNote-title {
 }
 
 .CallboardNote-interest {
-  margin-left: auto;
+  margin-inline-start: auto;
   white-space: nowrap;
 }
 
@@ -355,7 +358,8 @@ html:not(#x-hi) .CallboardNote-title {
   align-items: center;
   gap: 2px;
   max-width: 100%;
-  padding: 2px 4px 2px 10px;
+  padding-block: 2px;
+  padding-inline: 10px 4px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
@@ -394,8 +398,8 @@ html:not(#x-hi) .CallboardNote-title {
   position: absolute;
   z-index: 10;
   top: 100%;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   margin: 4px 0 0;
   padding: 4px 0;
   list-style: none;
@@ -439,7 +443,7 @@ html:not(#x-hi) .CallboardPostPage-back a {
   justify-content: flex-start;
 
   .CallboardState {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 }
 
@@ -453,7 +457,10 @@ html:not(#x-hi) .CallboardPostPage-back a {
 
 .CallboardPostPage-note {
   padding: 22px 24px;
-  border-radius: 6px 6px 16px 6px;
+  border-start-start-radius: 6px;
+  border-start-end-radius: 6px;
+  border-end-end-radius: 16px;
+  border-end-start-radius: 6px;
   background: var(--cb-note);
   color: var(--cb-ink);
   box-shadow: var(--cb-shadow);
@@ -598,9 +605,9 @@ html:not(#x-hi) .CallboardBox-title {
   align-items: flex-start;
 
   .Button--link {
-    padding-left: 0;
-    padding-right: 0;
-    text-align: left;
+    padding-inline-start: 0;
+    padding-inline-end: 0;
+    text-align: start;
     white-space: normal;
   }
 }
@@ -697,7 +704,7 @@ html:not(#x-hi) .CallboardUserPage-heading {
 }
 
 .CallboardFormModal-count {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-weight: 400;
   color: var(--muted-color);
 }
@@ -829,4 +836,9 @@ html:not(#x-hi) .CallboardUserPage-heading {
     transform: none;
     transition: none;
   }
+}
+
+// Right-to-left: the back arrow and the card chevrons point the reading way.
+:dir(rtl) :is(.CallboardPostPage-back .fa-arrow-left, .CallboardLinkCard .fa-chevron-right) {
+  transform: scaleX(-1);
 }
